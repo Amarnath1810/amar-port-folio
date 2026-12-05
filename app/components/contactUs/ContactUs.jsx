@@ -263,7 +263,7 @@ export default function ContactUs() {
                     Location
                   </p>
                   <h4 className="text-sm font-medium text-[var(--text-primary)]">
-                    Hyderabad, India
+                    Chennai, India
                   </h4>
                 </div>
               </div>
