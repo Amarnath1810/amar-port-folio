@@ -45,16 +45,9 @@ const projects = [
 const SLOT_WIDTH = 360;
 const SLOT_HEIGHT = 340;
 
-const positions = [
-  { x: 0, y: 0 },
-  { x: SLOT_WIDTH, y: 0 },
-  { x: SLOT_WIDTH * 2, y: 0 },
-  { x: 0, y: SLOT_HEIGHT },
-  { x: SLOT_WIDTH, y: SLOT_HEIGHT },
-  { x: SLOT_WIDTH * 2, y: 0 },
-];
-
-// Fix y for the second row:
+// Slot layout (2 rows x 3 cols):
+// [0] [1] [2]
+// [3] [4] [5]
 const slotPositions = [
   { x: 0, y: 0 },
   { x: SLOT_WIDTH, y: 0 },
@@ -64,14 +57,19 @@ const slotPositions = [
   { x: SLOT_WIDTH * 2, y: SLOT_HEIGHT },
 ];
 
-export default function MyProjects() {
-  const initialSlots = Array.from(
-    { length: Math.min(6, projects.length) },
-    (_, i) => i
-  );
+// Clockwise square perimeter order around the 6 slots:
+// top-left (0) -> top-mid (1) -> top-right (2) -> bottom-right (5) -> bottom-mid (4) -> bottom-left (3)
+const SQUARE_LOOP = [0, 1, 2, 5, 4, 3];
 
-  const [visibleIndices, setVisibleIndices] = useState(initialSlots);
-  const [nextIndex, setNextIndex] = useState(6 % projects.length);
+export default function MyProjects() {
+  const count = Math.min(6, projects.length);
+
+  // slotAssignments[slotIndex] = projectIndex currently occupying that slot
+  const [slotAssignments, setSlotAssignments] = useState(() =>
+    Array.from({ length: count }, (_, i) => i)
+  );
+  // Which position inside SQUARE_LOOP steps forward on the next tick
+  const [stepIndex, setStepIndex] = useState(0);
   const [hovered, setHovered] = useState(null);
   const [isDesktop, setIsDesktop] = useState(false);
 
@@ -85,33 +83,40 @@ export default function MyProjects() {
   }, []);
 
   useEffect(() => {
-    if (!isDesktop || hovered !== null || projects.length === 0) return;
+    if (!isDesktop || hovered !== null || count < 2) return;
 
     const timer = setInterval(() => {
-      setVisibleIndices((prev) => {
+      setSlotAssignments((prev) => {
         const next = [...prev];
+        const loop = SQUARE_LOOP.filter((idx) => idx < count);
+        if (loop.length < 2) return prev;
 
-        next[5] = next[4];
-        next[4] = next[3];
-        next[3] = next[0];
-        next[0] = next[1];
-        next[1] = next[2];
-        next[2] = nextIndex;
+        // Swap the card at the current loop slot with the next loop slot
+        // so one card moves into the open/next square spot at a time
+        const currLoopPos = stepIndex % loop.length;
+        const nextLoopPos = (currLoopPos + 1) % loop.length;
 
-        setNextIndex((prevNext) => {
-          let candidate = (prevNext + 1) % projects.length;
-          while (next.slice(0, 5).includes(candidate) && projects.length > 5) {
-            candidate = (candidate + 1) % projects.length;
-          }
-          return candidate;
-        });
+        const fromSlot = loop[currLoopPos];
+        const toSlot = loop[nextLoopPos];
+
+        const temp = next[toSlot];
+        next[toSlot] = next[fromSlot];
+        next[fromSlot] = temp;
 
         return next;
       });
-    }, 900);
+
+      setStepIndex((prev) => prev + 1);
+    }, 850);
 
     return () => clearInterval(timer);
-  }, [hovered, isDesktop, nextIndex]);
+  }, [hovered, isDesktop, count, stepIndex]);
+
+  // Build a lookup: projectIdx -> current slotIndex so each card animates to its slot
+  const projectToSlot = {};
+  slotAssignments.forEach((projectIdx, slotIdx) => {
+    projectToSlot[projectIdx] = slotIdx;
+  });
 
   return (
     <section className="py-24 overflow-x-clip" id="projects">
@@ -151,25 +156,34 @@ export default function MyProjects() {
             : "grid grid-cols-1 sm:grid-cols-2 gap-6 px-4 max-w-6xl mx-auto"
         }
       >
-        {visibleIndices.map((projectIdx, slotIndex) => {
+        {Array.from({ length: count }, (_, projectIdx) => {
           const project = projects[projectIdx];
+          const currentSlot = projectToSlot[projectIdx] ?? projectIdx;
           const isActive = isMobile || hovered === projectIdx;
 
           return (
             <motion.div
-              key={`${slotIndex}-${projectIdx}`}
+              key={projectIdx}
               onHoverStart={() => setHovered(projectIdx)}
               onHoverEnd={() => setHovered(null)}
+              initial={
+                isDesktop
+                  ? {
+                      x: slotPositions[currentSlot].x,
+                      y: slotPositions[currentSlot].y,
+                    }
+                  : false
+              }
               animate={
                 isDesktop
                   ? {
-                      x: slotPositions[slotIndex].x,
-                      y: slotPositions[slotIndex].y,
+                      x: slotPositions[currentSlot].x,
+                      y: slotPositions[currentSlot].y,
                     }
                   : {}
               }
               transition={{
-                duration: 0.6,
+                duration: 0.55,
                 ease: "easeInOut",
               }}
               whileHover={isDesktop ? { scale: 1.04 } : {}}
