@@ -10,11 +10,11 @@ const projects = [
     image: "/images/toolque.png",
     link: "https://apps.apple.com/us/app/toolque/id6480101842",
   },
-  {
-    name: "Pets Spa",
-    image: "/images/petsSpa.png",
-    link: "https://juliepetsspa.com/",
-  },
+  // {
+  //   name: "Pets Spa",
+  //   image: "/images/petsSpa.png",
+  //   link: "https://juliepetsspa.com/",
+  // },
   {
     name: "Art Gharana",
     image: "/images/artGharana.png",
