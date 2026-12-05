@@ -51,15 +51,29 @@ const positions = [
   { x: SLOT_WIDTH * 2, y: 0 },
   { x: 0, y: SLOT_HEIGHT },
   { x: SLOT_WIDTH, y: SLOT_HEIGHT },
+  { x: SLOT_WIDTH * 2, y: 0 },
+];
+
+// Fix y for the second row:
+const slotPositions = [
+  { x: 0, y: 0 },
+  { x: SLOT_WIDTH, y: 0 },
+  { x: SLOT_WIDTH * 2, y: 0 },
+  { x: 0, y: SLOT_HEIGHT },
+  { x: SLOT_WIDTH, y: SLOT_HEIGHT },
   { x: SLOT_WIDTH * 2, y: SLOT_HEIGHT },
 ];
 
 export default function MyProjects() {
-  // Show 6 visible cards at a time while cycling through all projects
-  const [visibleIndices, setVisibleIndices] = useState<number[]>([0, 1, 2, 3, 4, 5]);
-  const [nextIndex, setNextIndex] = useState<number>(6 % projects.length);
-  const [hovered, setHovered] = useState<number | null>(null);
-  const [isDesktop, setIsDesktop] = useState<boolean>(false);
+  const initialSlots = Array.from(
+    { length: Math.min(6, projects.length) },
+    (_, i) => i
+  );
+
+  const [visibleIndices, setVisibleIndices] = useState(initialSlots);
+  const [nextIndex, setNextIndex] = useState(6 % projects.length);
+  const [hovered, setHovered] = useState(null);
+  const [isDesktop, setIsDesktop] = useState(false);
 
   const isMobile = !isDesktop;
 
@@ -71,31 +85,27 @@ export default function MyProjects() {
   }, []);
 
   useEffect(() => {
-    if (!isDesktop || hovered !== null) return;
+    if (!isDesktop || hovered !== null || projects.length === 0) return;
 
     const timer = setInterval(() => {
       setVisibleIndices((prev) => {
         const next = [...prev];
-        const last = next[5];
 
         next[5] = next[4];
         next[4] = next[3];
         next[3] = next[0];
         next[0] = next[1];
         next[1] = next[2];
-        // Bring in the next project from the full list instead of recycling slot 5 blindly
         next[2] = nextIndex;
 
         setNextIndex((prevNext) => {
           let candidate = (prevNext + 1) % projects.length;
-          // Avoid placing a duplicate project already visible in the other 5 slots
           while (next.slice(0, 5).includes(candidate) && projects.length > 5) {
             candidate = (candidate + 1) % projects.length;
           }
           return candidate;
         });
 
-        void last;
         return next;
       });
     }, 900);
@@ -153,8 +163,8 @@ export default function MyProjects() {
               animate={
                 isDesktop
                   ? {
-                      x: positions[slotIndex].x,
-                      y: positions[slotIndex].y,
+                      x: slotPositions[slotIndex].x,
+                      y: slotPositions[slotIndex].y,
                     }
                   : {}
               }
