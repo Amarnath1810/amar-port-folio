@@ -35,6 +35,12 @@ const projects = [
     image: "/images/moClub.png",
     link: "https://www.moclub.ie/",
   },
+  {
+    name: "Nesma",
+    image: "/images/1787228592576.jpeg",
+    link: "https://play.google.com/store/apps/details?id=com.nesma",
+
+  }
 ];
 const SLOT_WIDTH = 360;
 const SLOT_HEIGHT = 340;
