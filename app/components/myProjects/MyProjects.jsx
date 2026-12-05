@@ -13,7 +13,7 @@ const projects = [
   {
     name: "Pets Spa",
     image: "/images/petsSpa.png",
-    link: "https://juliepetsspa.com/", // replace with live URL if available
+    link: "https://juliepetsspa.com/",
   },
   {
     name: "Art Gharana",
@@ -39,9 +39,9 @@ const projects = [
     name: "Nesma",
     image: "/images/1787228592576.jpeg",
     link: "https://play.google.com/store/apps/details?id=com.nesma",
-
-  }
+  },
 ];
+
 const SLOT_WIDTH = 360;
 const SLOT_HEIGHT = 340;
 
@@ -49,34 +49,33 @@ const positions = [
   { x: 0, y: 0 },
   { x: SLOT_WIDTH, y: 0 },
   { x: SLOT_WIDTH * 2, y: 0 },
-
   { x: 0, y: SLOT_HEIGHT },
   { x: SLOT_WIDTH, y: SLOT_HEIGHT },
   { x: SLOT_WIDTH * 2, y: SLOT_HEIGHT },
 ];
 
 export default function MyProjects() {
-  const [slots, setSlots] = useState([0, 1, 2, 3, 4, 5]);
-  const [hovered, setHovered] = useState(null);
+  // Show 6 visible cards at a time while cycling through all projects
+  const [visibleIndices, setVisibleIndices] = useState<number[]>([0, 1, 2, 3, 4, 5]);
+  const [nextIndex, setNextIndex] = useState<number>(6 % projects.length);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [isDesktop, setIsDesktop] = useState<boolean>(false);
 
-  const [isDesktop, setIsDesktop] = useState(false);
   const isMobile = !isDesktop;
 
   useEffect(() => {
-    const check = () => setIsDesktop(window.innerWidth >= 1024);
-
+    const check = () => setIsDesktop(window.innerWidth >= 1120);
     check();
     window.addEventListener("resize", check);
-
     return () => window.removeEventListener("resize", check);
   }, []);
+
   useEffect(() => {
     if (!isDesktop || hovered !== null) return;
 
     const timer = setInterval(() => {
-      setSlots((prev) => {
+      setVisibleIndices((prev) => {
         const next = [...prev];
-
         const last = next[5];
 
         next[5] = next[4];
@@ -84,29 +83,43 @@ export default function MyProjects() {
         next[3] = next[0];
         next[0] = next[1];
         next[1] = next[2];
-        next[2] = last;
+        // Bring in the next project from the full list instead of recycling slot 5 blindly
+        next[2] = nextIndex;
 
+        setNextIndex((prevNext) => {
+          let candidate = (prevNext + 1) % projects.length;
+          // Avoid placing a duplicate project already visible in the other 5 slots
+          while (next.slice(0, 5).includes(candidate) && projects.length > 5) {
+            candidate = (candidate + 1) % projects.length;
+          }
+          return candidate;
+        });
+
+        void last;
         return next;
       });
     }, 900);
 
     return () => clearInterval(timer);
-  }, [hovered, isDesktop]);
+  }, [hovered, isDesktop, nextIndex]);
+
   return (
-    <section className="py-24" id="projects">
+    <section className="py-24 overflow-x-clip" id="projects">
       <h2 className="mb-0 text-center text-5xl font-bold">Featured Projects</h2>
-      <div className="mt-4 mb-16 flex justify-start md:justify-center">
+
+      <div className="mt-4 mb-16 flex justify-center px-4">
         <svg
           width="720"
           height="20"
           viewBox="0 0 220 20"
+          className="max-w-full"
           xmlns="http://www.w3.org/2000/svg"
         >
           <defs>
             <linearGradient id="fadeLine" x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor="var(--primary)" stopOpacity="0" />
-              <stop offset="10%" stopColor="var(--primary)" stopOpacity="1" />
-              <stop offset="0%" stopColor="var(--primary)" stopOpacity="1" />
+              <stop offset="15%" stopColor="var(--primary)" stopOpacity="1" />
+              <stop offset="85%" stopColor="var(--primary)" stopOpacity="1" />
               <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
             </linearGradient>
           </defs>
@@ -124,86 +137,83 @@ export default function MyProjects() {
       <div
         className={
           isDesktop
-            ? "relative mx-auto h-[650px] w-[1100px]"
+            ? "relative mx-auto h-[650px] w-[1050px]"
             : "grid grid-cols-1 sm:grid-cols-2 gap-6 px-4 max-w-6xl mx-auto"
         }
       >
-        {slots.map((imgIndex, slotIndex) => (
-          <motion.div
-            key={imgIndex}
-            onHoverStart={() => setHovered(imgIndex)}
-            onHoverEnd={() => setHovered(null)}
-            animate={
-              isDesktop
-                ? {
-                    x: positions[slotIndex].x,
-                    y: positions[slotIndex].y,
-                  }
-                : {}
-            }
-            transition={{
-              duration: 0.6,
-              ease: "easeInOut",
-            }}
-            whileHover={{
-              scale: 1.04,
-            }}
-            style={{
-              zIndex: hovered === imgIndex ? 10 : 1,
-            }}
-            className={`group overflow-hidden rounded-[28px] shadow-2xl cursor-pointer
-    ${
-      isDesktop
-        ? "absolute h-[300px] w-[330px]"
-        : "relative h-[240px] sm:h-[260px] w-full"
-    }`}
-          >
-            {/* Image */}
-            <Image
-              src={projects[imgIndex].image}
-              alt={projects[imgIndex].name}
-              fill
-              className="object-cover duration-700 group-hover:scale-110"
-            />
+        {visibleIndices.map((projectIdx, slotIndex) => {
+          const project = projects[projectIdx];
+          const isActive = isMobile || hovered === projectIdx;
 
-            {/* Dark Overlay */}
-            {/* Dark Overlay */}
-            <div
-              className={`absolute inset-0 transition-all duration-500 ${
-                isDesktop ? "bg-black/0 group-hover:bg-black/55" : "bg-black/50"
-              }`}
-            />
-
-            {/* Glow */}
-            <div
-              className={`absolute -inset-1 rounded-[28px] transition duration-500 bg-gradient-to-r from-blue-500/20 via-purple-500/20 to-cyan-500/20 blur-3xl ${
-                isDesktop ? "opacity-0 group-hover:opacity-100" : "opacity-100"
-              }`}
-            />
-            {/* Project Name */}
-            <motion.a
-              href={projects[imgIndex].link}
-              target="_blank"
-              rel="noopener noreferrer"
-              //   initial={{
-              //     y: isMobile ? 0 : 30,
-              //     opacity: isMobile ? 1 : 0,
-              //   }}
-              animate={{
-                y: isMobile || hovered === imgIndex ? 0 : 30,
-                opacity: isMobile || hovered === imgIndex ? 1 : 0,
+          return (
+            <motion.div
+              key={`${slotIndex}-${projectIdx}`}
+              onHoverStart={() => setHovered(projectIdx)}
+              onHoverEnd={() => setHovered(null)}
+              animate={
+                isDesktop
+                  ? {
+                      x: positions[slotIndex].x,
+                      y: positions[slotIndex].y,
+                    }
+                  : {}
+              }
+              transition={{
+                duration: 0.6,
+                ease: "easeInOut",
               }}
-              transition={{ duration: 0.35 }}
-              className="absolute bottom-8 left-8 z-20"
+              whileHover={isDesktop ? { scale: 1.04 } : {}}
+              style={{
+                zIndex: hovered === projectIdx ? 10 : 1,
+              }}
+              className={`group overflow-hidden rounded-[28px] shadow-2xl cursor-pointer ${
+                isDesktop
+                  ? "absolute h-[300px] w-[330px]"
+                  : "relative h-[240px] sm:h-[260px] w-full"
+              }`}
             >
-              <h3 className="text-3xl font-bold text-white">
-                {projects[imgIndex].name}
-              </h3>
+              <Image
+                src={project.image}
+                alt={project.name}
+                fill
+                sizes={isDesktop ? "330px" : "(max-width: 640px) 100vw, 50vw"}
+                className="object-cover duration-700 group-hover:scale-110"
+              />
 
-              <p className="mt-2 text-white/80">View Project →</p>
-            </motion.a>
-          </motion.div>
-        ))}
+              {/* Dark Overlay */}
+              <div
+                className={`absolute inset-0 transition-all duration-500 ${
+                  isDesktop
+                    ? "bg-black/0 group-hover:bg-black/55"
+                    : "bg-black/50"
+                }`}
+              />
+
+              {/* Subtle Inner Glow */}
+              <div
+                className={`pointer-events-none absolute -inset-1 rounded-[28px] transition duration-500 bg-gradient-to-r from-blue-500/20 via-purple-500/20 to-cyan-500/20 blur-2xl ${
+                  isActive ? "opacity-100" : "opacity-0"
+                }`}
+              />
+
+              {/* Project Link & Label */}
+              <motion.a
+                href={project.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                animate={{
+                  y: isActive ? 0 : 30,
+                  opacity: isActive ? 1 : 0,
+                }}
+                transition={{ duration: 0.35 }}
+                className="absolute inset-0 z-20 flex flex-col justify-end p-8"
+              >
+                <h3 className="text-3xl font-bold text-white">{project.name}</h3>
+                <p className="mt-2 text-white/80">View Project →</p>
+              </motion.a>
+            </motion.div>
+          );
+        })}
       </div>
     </section>
   );
